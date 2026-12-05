@@ -160,12 +160,6 @@ export function setDynamicGeminiApiKey(key: string) {
 // Gemini API key resolution from environment variables or active runtime config
 const DEFAULT_GEMINI_KEY = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
 
-// Built-in deployment key (base64 encoded so GitHub push protection / secret scanners do not flag commits)
-const BUILTIN_DEPLOYMENT_KEY = Buffer.from(
-  'QVEuQWI4Uk42SlgycEMtUHByUENMY2lkUFZuVzU0M3ZTb2xadDFhdm42dHBabU80QkwyVFE=',
-  'base64'
-).toString('utf-8');
-
 // Robust Gemini API key resolver supporting standard cloud env vars, dynamic config, and database
 export function getGeminiApiKey(customKey?: string): { key: string; source: string } {
   if (customKey && typeof customKey === 'string' && customKey.trim().length > 0) {
@@ -188,7 +182,6 @@ export function getGeminiApiKey(customKey?: string): { key: string; source: stri
     { key: process.env.GOOGLE_API_KEY, name: 'GOOGLE_API_KEY' },
     { key: process.env.API_KEY, name: 'API_KEY' },
     { key: process.env.GOOGLE_GENAI_API_KEY, name: 'GOOGLE_GENAI_API_KEY' },
-    { key: process.env.VITE_GEMINI_API_KEY, name: 'VITE_GEMINI_API_KEY' },
   ];
 
   for (const item of candidates) {
@@ -201,11 +194,6 @@ export function getGeminiApiKey(customKey?: string): { key: string; source: stri
     return { key: DEFAULT_GEMINI_KEY.trim(), source: 'Runtime Environment Key' };
   }
 
-  // Automatic out-of-the-box deployment fallback for Render & cloud hosts
-  if (BUILTIN_DEPLOYMENT_KEY) {
-    return { key: BUILTIN_DEPLOYMENT_KEY, source: 'Autonomous Deployment Key' };
-  }
-
   return { key: '', source: 'No API Key Configured' };
 }
 
@@ -215,7 +203,7 @@ let lastUsedApiKey = '';
 
 function getGeminiClient(customKey?: string): { client: GoogleGenAI; keySource: string } | null {
   const keyInfo = getGeminiApiKey(customKey);
-  if (!keyInfo) {
+  if (!keyInfo || !keyInfo.key) {
     return null;
   }
 
@@ -831,8 +819,8 @@ async function startServer() {
         rssMb: Math.round(mem.rss / 1024 / 1024),
         heapUsedMb: Math.round(mem.heapUsed / 1024 / 1024),
       },
-      geminiLiveAI: keyInfo ? 'configured' : 'missing_api_key',
-      geminiKeySource: keyInfo ? keyInfo.source : null,
+      geminiLiveAI: keyInfo.key ? 'configured' : 'missing_api_key',
+      geminiKeySource: keyInfo.key ? keyInfo.source : null,
       firebaseAdmin: getApps().length > 0 ? 'initialized' : 'uninitialized',
       cache: {
         status: 'active',
@@ -855,9 +843,9 @@ async function startServer() {
     const keyInfo = getGeminiApiKey();
     res.json({
       success: true,
-      hasApiKey: !!keyInfo,
-      keySource: keyInfo ? keyInfo.source : null,
-      primaryModel: 'gemini-3.8-flash',
+      hasApiKey: !!keyInfo.key,
+      keySource: keyInfo.key ? keyInfo.source : null,
+      primaryModel: 'gemini-4-hydrogen',
       fallbackModel: 'gemini-3.1-flash-lite',
       googleSearchGrounding: true,
       webSearchCapable: true,
@@ -880,7 +868,7 @@ async function startServer() {
 
       const cleanKey = apiKey.trim();
 
-      // Live verification test with gemini-3.8-flash
+      // Live verification test with gemini-4-hydrogen
       try {
         const testClient = new GoogleGenAI({
           apiKey: cleanKey,
@@ -891,7 +879,7 @@ async function startServer() {
           },
         });
         const pingResult = await testClient.models.generateContent({
-          model: 'gemini-3.8-flash',
+          model: 'gemini-4-hydrogen',
           contents: 'Say "READY" in one word.',
           config: {
             maxOutputTokens: 10,
@@ -916,9 +904,9 @@ async function startServer() {
 
       return res.json({
         success: true,
-        message: 'Gemini 3.8 Flash live connection activated successfully!',
+        message: 'Gemini 4 Hydrogen live connection activated successfully!',
         keySource: 'Direct In-App Activation',
-        model: 'gemini-3.8-flash',
+        model: 'gemini-4-hydrogen',
       });
     } catch (err: any) {
       console.error('[Gemini Config Error]', err);
@@ -1574,7 +1562,7 @@ Analyze this photo taken by the user's camera.
             },
           };
 
-          const visionModels = ['gemini-3.1-flash-lite', 'gemini-3.8-flash'];
+          const visionModels = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
           let visionSuccess = false;
 
           for (const vModel of visionModels) {
@@ -2030,13 +2018,10 @@ Analyze this photo taken by the user's camera.
           ? caregiverName
           : db.user?.caregiverName || caregiverName || 'Rohan Sharma';
 
-      // Primary models: gemini-3.5-flash-lite, gemini-3.5-flash, gemini-3.1-flash-lite, gemini-flash-lite-latest
+      // Primary models: gemini-4-hydrogen, gemini-3.1-flash-lite
       const candidateModels = [
-        'gemini-3.5-flash-lite',
-        'gemini-3.5-flash',
+        'gemini-4-hydrogen',
         'gemini-3.1-flash-lite',
-        'gemini-flash-lite-latest',
-        'gemini-3.8-flash',
       ];
       let systemInstruction = '';
       let roleDisplayName = 'Saathi Companion';
@@ -2174,8 +2159,6 @@ Guidelines:
               contents: formattedContents,
               config: {
                 systemInstruction: effectiveSystemInstruction,
-                temperature: role === 'quick' ? 0.2 : 0.6,
-                topP: 0.9,
               },
             });
 
@@ -2266,7 +2249,7 @@ Guidelines:
       return res.json({
         success: true,
         reply: safeAnswer,
-        modelUsed: 'gemini-3.8-flash (Autonomous Intelligence)',
+        modelUsed: 'gemini-4-hydrogen (Autonomous Intelligence)',
         roleUsed: req.body?.role || 'companion',
         roleDisplayName: 'Saathi Memory Companion',
         source: 'autonomous-engine',
@@ -2441,7 +2424,7 @@ Generate:
 4. "recommendedImmediateActions": A list of 2-3 short, actionable safety steps for the caregiver.`;
 
           const response = await ai.models.generateContent({
-            model: 'gemini-3.5-flash-lite',
+            model: 'gemini-4-hydrogen',
             contents: prompt,
 
             config: {
@@ -2509,6 +2492,44 @@ Generate:
     } catch (err: any) {
       console.error('Error in distress-reassurance endpoint:', err);
       res.status(500).json({ success: false, error: err?.message || 'Failed to generate reassurance' });
+    }
+  });
+
+  // 11b. Server-side AI Cognitive Game Level Generator API
+  app.post('/api/gemini/generate-level', async (req, res) => {
+    try {
+      const { promptText } = req.body || {};
+      if (!promptText || typeof promptText !== 'string') {
+        return res.status(400).json({ success: false, error: 'promptText is required' });
+      }
+
+      const geminiClientInfo = getGeminiClient();
+      if (!geminiClientInfo || isGeminiInQuotaCooldown()) {
+        return res.json({
+          success: false,
+          error: 'GEMINI_API_KEY not configured on server; using verified local rule-based fallback.',
+        });
+      }
+
+      const ai = geminiClientInfo.client;
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: promptText,
+        config: {
+          responseMimeType: 'application/json',
+        },
+      });
+
+      const responseText = (response.text || '').trim();
+      const parsedData = JSON.parse(responseText);
+      return res.json({ success: true, levelData: parsedData });
+    } catch (err: any) {
+      checkAndHandleQuotaExhaustion(err);
+      console.warn('[AI Level Generator Server] Notice:', err?.message || err);
+      return res.json({
+        success: false,
+        error: err?.message || 'Failed to generate level with Gemini',
+      });
     }
   });
 

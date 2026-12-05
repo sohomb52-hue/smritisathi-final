@@ -180,3 +180,57 @@ html.dark ::-webkit-scrollbar-thumb:hover {
     box-shadow: none !important;
   }
 }
+
+/* ============================================================================
+   SmritiSaathi One-Page Landing Tokens (Original Palette & Atkinson Font)
+   ============================================================================ */
+.smriti-landing {
+  background-color: #002045;
+  color: #ffffff;
+  font-family: var(--font-atkinson);
+  line-height: 1.5;
+  overflow-x: clip;
+}
+
+.smriti-landing h1,
+.smriti-landing h2,
+.smriti-landing h3 {
+  font-family: var(--font-atkinson);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+/* Subtle Film Grain & Warm Gold/Navy Halation for Bird Background */
+.smriti-film-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.22'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+.smriti-halation {
+  background: radial-gradient(
+    circle at 72% 38%,
+    rgba(248, 188, 75, 0.24) 0%,
+    rgba(255, 99, 33, 0.14) 32%,
+    rgba(0, 32, 69, 0) 72%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.smriti-landing :focus-visible {
+  outline: 3px solid #F8BC4B;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smriti-landing *,
+  .smriti-landing *::before,
+  .smriti-landing *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+

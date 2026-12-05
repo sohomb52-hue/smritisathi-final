@@ -42,6 +42,7 @@ import { DesignSystemView } from './components/DesignSystemView';
 import { AndroidAppView } from './components/AndroidAppView';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { BottomNavigationBar } from './components/BottomNavigationBar';
+import { LandingPage } from './components/landing/LandingPage';
 
 // SmritiSaathi Core Cognitive & Reminiscence Games
 import { WayBackGame } from './components/games/WayBackGame';
@@ -61,8 +62,8 @@ export default function App() {
 
   const [loading, setLoading] = useState(false);
   const [loadingAuth, setLoadingAuth] = useState(true);
-  const [currentTab, setCurrentTab] = useState<string>('dashboard');
-  const [previousTab, setPreviousTab] = useState<string>('dashboard');
+  const [currentTab, setCurrentTab] = useState<string>('landing');
+  const [previousTab, setPreviousTab] = useState<string>('landing');
 
   const navigateToTab = (newTab: string) => {
     if (newTab !== currentTab) {
@@ -73,6 +74,7 @@ export default function App() {
   };
 
   const TAB_LABELS: Record<string, string> = {
+    landing: 'Home Overview',
     dashboard: 'Dashboard',
     carecompass: 'CareCompass Radar',
     'patient-mode': 'Patient Mode',
@@ -321,6 +323,22 @@ export default function App() {
     );
   }
 
+  if (currentTab === 'landing') {
+    return (
+      <>
+        <LandingPage
+          user={user}
+          onNavigateTab={navigateToTab}
+          onOpenLegalModal={(type) => setLegalModalType(type)}
+        />
+        <LegalModals
+          type={legalModalType}
+          onClose={() => setLegalModalType(null)}
+        />
+      </>
+    );
+  }
+
   return (
     <div className={`min-h-screen bg-white dark:bg-[#0a1128] text-[#002045] dark:text-slate-100 ${fontSizeClass} w-full max-w-full overflow-x-hidden relative transition-colors`}>
       {/* Accessible Skip-to-Content Link (REQ2 #12) */}
@@ -377,6 +395,7 @@ export default function App() {
 
               <ul className="space-y-1.5 overflow-y-auto max-h-[60vh] pr-1">
                 {[
+                  { id: 'landing', label: 'Overview Landing', icon: 'home' },
                   { id: 'dashboard', label: 'Dashboard (Home)', icon: 'dashboard' },
                   { id: 'saathi-chat', label: 'Saathi AI Companion', icon: 'voice_chat' },
                   { id: 'games', label: 'Games & Mind Exercises', icon: 'videogame_asset' },
@@ -601,6 +620,7 @@ export default function App() {
 
           {/* 404 Page Safe Anchor for unknown routes (REQ1 #1) */}
           {![
+            'landing',
             'carecompass',
             'patient-mode',
             'dashboard',

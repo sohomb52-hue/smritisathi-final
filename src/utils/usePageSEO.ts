@@ -1,6 +1,10 @@
 import { useEffect } from 'react';
 
 const TAB_TITLES: Record<string, { title: string; description: string }> = {
+  landing: {
+    title: 'SmritiSaathi — Cognitive Care & Elder Safety Platform',
+    description: 'Bright elder-care and memory companion platform with CareCompass live GPS geofencing, cognitive exercises, and family caregiver portal.',
+  },
   dashboard: {
     title: 'SmritiSaathi – Cognitive Dashboard & Daily Mind Care',
     description: 'Track daily cognitive workouts, memory milestones, and health reminders with SmritiSaathi.',

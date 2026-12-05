@@ -392,7 +392,7 @@ export const AILevelGeneratorModal: React.FC<AILevelGeneratorModalProps> = ({
 
         {/* Modal Footer */}
         <div className="bg-slate-100 dark:bg-[#0a1128] px-6 py-4 border-t border-slate-300 dark:border-[#1e3a6a] flex justify-between items-center text-xs text-slate-700 dark:text-slate-300 font-extrabold">
-          <span>AI Generator Engine: @google/genai (Gemini 2.5 Flash)</span>
+          <span>AI Generator Engine: @google/genai (Gemini 4 Hydrogen)</span>
           <button
             onClick={() => {
               playGentleClick();

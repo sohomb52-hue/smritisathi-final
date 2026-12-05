@@ -1,4 +1,4 @@
-import { GoogleGenAI, Type } from '@google/genai';
+import { API_BASE_URL } from './apiClient';
 
 export interface ValidationTraceStep {
   attempt: number;
@@ -453,15 +453,8 @@ export async function generateAndVerifyGameLevel(
     };
   };
 
-  // Try API call via backend or client Gemini SDK
-  const apiKey = import.meta.env.VITE_GEMINI_API_KEY || process.env.GEMINI_API_KEY;
-
-  if (!apiKey) {
-    console.log('[AI Level Generator] VITE_GEMINI_API_KEY not configured directly. Utilizing verified rule-based generator fallback.');
-    return generateRuleBasedFallback();
-  }
-
-  const ai = new GoogleGenAI({ apiKey });
+  // Proxy AI generation through server-side /api/gemini/generate-level endpoint
+  const targetUrl = API_BASE_URL ? `${API_BASE_URL}/api/gemini/generate-level` : '/api/gemini/generate-level';
 
   while (attempts < maxRetries && !isVerified) {
     attempts++;
@@ -535,17 +528,28 @@ For gameId="dailyroutine":
 
 Output ONLY valid JSON. Ensure zero missing fields and 100% solvable puzzle parameters.`;
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: promptText,
-        config: {
-          responseMimeType: 'application/json',
-          temperature: 0.3,
-        },
+      const apiRes = await fetch(targetUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          gameId,
+          difficultyTier,
+          customTopic,
+          promptText,
+        }),
       });
 
-      const responseText = response.text || '';
-      const parsedData = JSON.parse(responseText);
+      if (!apiRes.ok) {
+        const errBody = await apiRes.json().catch(() => ({}));
+        throw new Error(errBody?.error || `Server returned ${apiRes.status}`);
+      }
+
+      const apiJson = await apiRes.json();
+      if (!apiJson.success || !apiJson.levelData) {
+        throw new Error(apiJson?.error || 'Server fallback active');
+      }
+
+      const parsedData = apiJson.levelData;
 
       // Execute Test Verification Algorithm
       let testResult: { valid: boolean; reason: string; details?: any } = {

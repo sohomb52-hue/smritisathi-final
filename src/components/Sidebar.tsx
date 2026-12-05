@@ -86,6 +86,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const systemNavItems = [
     {
+      id: 'landing',
+      label: 'Overview Landing',
+      icon: Sparkles,
+      badge: null,
+    },
+    {
       id: 'android-app',
       label: 'Android App & APK',
       icon: Smartphone,
